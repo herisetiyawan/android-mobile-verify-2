@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.90"
+        android:scaleY="0.90"
+        android:translateX="-2"
+        android:translateY="2">
+
+        <!-- Sleek rounded speech bubble (Vibrant Cyan #06B6D4) -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M37,35 H65 A8,8 0 0 1 73,43 V61 A8,8 0 0 1 65,69 H47 L38,77 V69 H37 A8,8 0 0 1 29,61 V43 A8,8 0 0 1 37,35 Z"
+            android:strokeWidth="4.6"
+            android:strokeColor="#06B6D4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- Telephone receiver centered inside speech bubble (Emerald Green #10B981) -->
+        <group
+            android:scaleX="1.08"
+            android:scaleY="1.08"
+            android:translateX="38.2"
+            android:translateY="39.2">
+            <path
+                android:fillColor="#10B981"
+                android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z" />
+        </group>
+
+        <!-- Signal wave inner (Emerald Green #10B981) -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M71,29 A13,13 0 0 1 82,40"
+            android:strokeWidth="3.6"
+            android:strokeColor="#10B981"
+            android:strokeLineCap="round" />
+
+        <!-- Signal wave outer (Emerald Green #10B981) -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M71,22.5 A19.5,19.5 0 0 1 88.5,40"
+            android:strokeWidth="3.6"
+            android:strokeColor="#10B981"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

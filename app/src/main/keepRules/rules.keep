@@ -1,0 +1,21 @@
+# Keep kotlinx.serialization generated serializers and DTOs
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.example.smscallgateway.data.model.**$$serializer { *; }
+-keepclassmembers class com.example.smscallgateway.data.model.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.smscallgateway.data.model.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Ktor / SLF4J safe rules
+-dontwarn org.slf4j.**
+-dontwarn io.ktor.**
+-dontwarn java.lang.management.**

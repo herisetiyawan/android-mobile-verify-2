@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SMS &amp; Call Gateway</string>
+    <string name="notification_channel_gateway">Gateway Service</string>
+    <string name="notification_channel_gateway_desc">Persistent status notification while the SMS and Call Gateway is running</string>
+</resources>
