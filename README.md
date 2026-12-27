@@ -103,6 +103,28 @@ POST /api/send-sms
 
 ---
 
+## Health Check Endpoints
+
+To check if the local REST API server is up and running:
+
+### Endpoints
+* `GET /health`
+* `GET /healthcheck`
+
+### Response (`HealthResponse`)
+```json
+{
+  "status": "healthy",
+  "service": "sms-call-gateway",
+  "uptime_seconds": 120,
+  "localIp": "192.168.1.50",
+  "outgoing_api_enabled": true,
+  "timestamp": "2026-12-27T12:34:56.789Z"
+}
+```
+
+---
+
 ## Required Android Permissions
 
 The app requests the following runtime permissions to function correctly:

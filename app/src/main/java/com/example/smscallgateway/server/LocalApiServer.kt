@@ -129,6 +129,25 @@ class LocalApiServer @Inject constructor(
                         )
                     }
 
+                    get("/healthcheck") {
+                        val settings = preferencesRepository.getSnapshot()
+                        val uptimeSeconds = if (startedAtMs > 0L) {
+                            (SystemClock.elapsedRealtime() - startedAtMs) / 1000L
+                        } else {
+                            0L
+                        }
+                        call.respond(
+                            HttpStatusCode.OK,
+                            HealthResponse(
+                                status = "healthy",
+                                uptimeSeconds = uptimeSeconds,
+                                localIp = NetworkUtils.getLocalIpAddress(),
+                                outgoingApiEnabled = settings.outgoingApiEnabled,
+                                timestamp = IsoTimestamp.nowIsoUtc()
+                            )
+                        )
+                    }
+
                     authenticate(AUTH_PROVIDER_NAME) {
                         post("/api/send-sms") {
                             val settings = preferencesRepository.getSnapshot()
