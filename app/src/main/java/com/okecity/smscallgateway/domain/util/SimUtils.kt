@@ -1,6 +1,7 @@
 package com.okecity.smscallgateway.domain.util
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,13 +13,17 @@ data class SimCardInfo(
     val simSlot: Int, // 1-based for user/API readability
     val subscriptionId: Int,
     val carrierName: String,
-    val displayName: String
+    val displayName: String,
+    val phoneNumber: String? = null
 )
 
 object SimUtils {
 
+    @SuppressLint("HardwareIds", "MissingPermission", "NewApi")
     fun getActiveSims(context: Context): List<SimCardInfo> {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE)
+            != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_NUMBERS)
             != PackageManager.PERMISSION_GRANTED
         ) {
             return emptyList()
@@ -28,12 +33,34 @@ object SimUtils {
                 context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
                     ?: return emptyList()
             val list: List<SubscriptionInfo> = subscriptionManager.activeSubscriptionInfoList.orEmpty()
+            val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+
             list.sortedBy { it.simSlotIndex }.map { info ->
+                val subId = info.subscriptionId
+                val number = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    try {
+                        subscriptionManager.getPhoneNumber(subId)?.takeIf { it.isNotBlank() }
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                } ?: try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        telephonyManager?.createForSubscriptionId(subId)?.line1Number?.takeIf { it.isNotBlank() }
+                    } else {
+                        telephonyManager?.line1Number?.takeIf { it.isNotBlank() }
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+
                 SimCardInfo(
                     simSlot = info.simSlotIndex + 1,
-                    subscriptionId = info.subscriptionId,
+                    subscriptionId = subId,
                     carrierName = info.carrierName?.toString().orEmpty().ifBlank { "Unknown Carrier" },
-                    displayName = info.displayName?.toString().orEmpty().ifBlank { "SIM ${info.simSlotIndex + 1}" }
+                    displayName = info.displayName?.toString().orEmpty().ifBlank { "SIM ${info.simSlotIndex + 1}" },
+                    phoneNumber = number
                 )
             }
         } catch (_: SecurityException) {
@@ -63,6 +90,40 @@ object SimUtils {
             SubscriptionManager.getDefaultSmsSubscriptionId()
         } else {
             SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        }
+    }
+
+    fun getBatteryLevel(context: Context): Int? {
+        return try {
+            val intent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+            if (level >= 0 && scale > 0) (level * 100) / scale else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun getSignalStrengthDbm(context: Context): Int? {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
+        return try {
+            val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+                ?: return null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signalStrengths = telephonyManager.signalStrength
+                signalStrengths?.let {
+                    val level = it.level // 0 to 4
+                    if (level >= 0) -110 + (level * 15) else null
+                }
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 }

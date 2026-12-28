@@ -1,5 +1,6 @@
 package com.okecity.smscallgateway.server
 
+import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import com.okecity.smscallgateway.data.model.ApiErrorResponse
@@ -10,6 +11,8 @@ import com.okecity.smscallgateway.domain.repository.GatewayPreferencesRepository
 import com.okecity.smscallgateway.domain.util.GatewayStateHolder
 import com.okecity.smscallgateway.domain.util.IsoTimestamp
 import com.okecity.smscallgateway.domain.util.NetworkUtils
+import com.okecity.smscallgateway.domain.util.SimUtils
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
@@ -36,6 +39,7 @@ import javax.inject.Singleton
 
 @Singleton
 class LocalApiServer @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val json: Json,
     private val preferencesRepository: GatewayPreferencesRepository,
     private val smsSender: SmsSender,
@@ -118,12 +122,23 @@ class LocalApiServer @Inject constructor(
                         } else {
                             0L
                         }
+                        val simCards = SimUtils.getActiveSims(context).map {
+                            com.okecity.smscallgateway.data.model.SimHealthInfo(
+                                simSlot = it.simSlot,
+                                carrierName = it.carrierName,
+                                displayName = it.displayName,
+                                phoneNumber = it.phoneNumber
+                            )
+                        }
                         call.respond(
                             HttpStatusCode.OK,
                             HealthResponse(
                                 uptimeSeconds = uptimeSeconds,
                                 localIp = NetworkUtils.getLocalIpAddress(),
                                 outgoingApiEnabled = settings.outgoingApiEnabled,
+                                batteryLevelPct = SimUtils.getBatteryLevel(context),
+                                signalStrengthDbm = SimUtils.getSignalStrengthDbm(context),
+                                simCards = simCards,
                                 timestamp = IsoTimestamp.nowIsoUtc()
                             )
                         )
@@ -136,6 +151,14 @@ class LocalApiServer @Inject constructor(
                         } else {
                             0L
                         }
+                        val simCards = SimUtils.getActiveSims(context).map {
+                            com.okecity.smscallgateway.data.model.SimHealthInfo(
+                                simSlot = it.simSlot,
+                                carrierName = it.carrierName,
+                                displayName = it.displayName,
+                                phoneNumber = it.phoneNumber
+                            )
+                        }
                         call.respond(
                             HttpStatusCode.OK,
                             HealthResponse(
@@ -143,6 +166,9 @@ class LocalApiServer @Inject constructor(
                                 uptimeSeconds = uptimeSeconds,
                                 localIp = NetworkUtils.getLocalIpAddress(),
                                 outgoingApiEnabled = settings.outgoingApiEnabled,
+                                batteryLevelPct = SimUtils.getBatteryLevel(context),
+                                signalStrengthDbm = SimUtils.getSignalStrengthDbm(context),
+                                simCards = simCards,
                                 timestamp = IsoTimestamp.nowIsoUtc()
                             )
                         )

@@ -54,12 +54,23 @@ data class SendSmsResponse(
 )
 
 @Serializable
+data class SimHealthInfo(
+    @SerialName("sim_slot") val simSlot: Int,
+    @SerialName("carrier_name") val carrierName: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("phone_number") val phoneNumber: String? = null
+)
+
+@Serializable
 data class HealthResponse(
     @SerialName("status") val status: String = "ok",
     @SerialName("service") val service: String = "sms-call-gateway",
     @SerialName("uptime_seconds") val uptimeSeconds: Long,
     @SerialName("local_ip") val localIp: String,
     @SerialName("outgoing_api_enabled") val outgoingApiEnabled: Boolean,
+    @SerialName("battery_level_pct") val batteryLevelPct: Int? = null,
+    @SerialName("signal_strength_dbm") val signalStrengthDbm: Int? = null,
+    @SerialName("sim_cards") val simCards: List<SimHealthInfo> = emptyList(),
     @SerialName("timestamp") val timestamp: String
 )
 
