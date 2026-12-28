@@ -7,13 +7,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.smscallgateway"
+    namespace = "com.okecity.smscallgateway"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.smscallgateway"
+        applicationId = "com.okecity.smscallgateway"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

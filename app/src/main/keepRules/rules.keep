@@ -7,11 +7,11 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.example.smscallgateway.data.model.**$$serializer { *; }
--keepclassmembers class com.example.smscallgateway.data.model.** {
+-keep,includedescriptorclasses class com.okecity.smscallgateway.data.model.**$$serializer { *; }
+-keepclassmembers class com.okecity.smscallgateway.data.model.** {
     *** Companion;
 }
--keepclasseswithmembers class com.example.smscallgateway.data.model.** {
+-keepclasseswithmembers class com.okecity.smscallgateway.data.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

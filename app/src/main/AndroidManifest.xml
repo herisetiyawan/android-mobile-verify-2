@@ -96,8 +96,8 @@
             android:enabled="true"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.example.smscallgateway.ACTION_SMS_SENT" />
-                <action android:name="com.example.smscallgateway.ACTION_SMS_DELIVERED" />
+                <action android:name="com.okecity.smscallgateway.ACTION_SMS_SENT" />
+                <action android:name="com.okecity.smscallgateway.ACTION_SMS_DELIVERED" />
             </intent-filter>
         </receiver>
 
