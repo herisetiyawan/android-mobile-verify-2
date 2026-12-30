@@ -1,34 +1,103 @@
 # SMS & Call Gateway for Android (`Smscallgateway`)
 
-`Smscallgateway` is a powerful Android application designed to act as a bridge between your Android device and your backend systems. It enables **webhook forwarding** for incoming SMS messages and phone calls, and provides a built-in **Local REST API Server** (powered by Ktor CIO) allowing you to send outgoing SMS messages programmatically via HTTP requests.
+`Smscallgateway` is a powerful Android application designed to act as a bridge between your Android device and backend systems. It enables **webhook forwarding** for incoming SMS messages and phone calls, features an offline-first **background SMS send queue with task polling**, and provides a built-in **Local REST API Server** (powered by Ktor CIO) to send outgoing SMS messages programmatically via HTTP requests.
 
 ---
 
 ## Key Features
 
-1. **Webhook Forwarding**:
+1. **Background Task Polling & Offline SMS Queue**:
+   - **Absolute Pull URL**: Periodically fetches pending tasks (`GET`) from a custom absolute URL endpoint.
+   - **Optional Auth Header**: Supports an optional custom header name and secret key for external API authentication on all polling requests (`GET` and `PATCH`).
+   - **Endpoint Validation**: Automatically tests the pull URL with an HTTP request before saving; settings are only saved if the server responds with **HTTP 200 OK**.
+   - **Local Room Database Queue**: Enqueues fetched SMS tasks into a local Room database (`sms_queue`) with deduplication by task ID.
+   - **Asynchronous Background Processor**: Sends queued SMS messages sequentially in the background, updates local queue state, and reports execution status (`PATCH`) back to the remote server upon completion or max retry failure.
+
+2. **Webhook Forwarding**:
    - **Incoming SMS**: Forwards received SMS messages (`sms.received`) to your configured webhook URL.
    - **Incoming Calls**: Forwards call state changes (`call.state_changed`: RINGING, OFFHOOK, IDLE, MISSED, ENDED) to your webhook URL.
    - **Offline Queue & Retries**: Automatically queues failed webhook deliveries in a local Room database and retries them with exponential backoff using WorkManager.
 
-2. **Local REST API Server**:
+3. **Local REST API Server**:
    - Embedded Ktor CIO HTTP server running directly on your Android device.
    - Secure API Key authentication (`Bearer <API_KEY>`).
-   - **Send SMS Endpoint**: Send text messages through specific SIM slots (`sim_slot`).
+   - **Send SMS Endpoint**: Send text messages programmatically through specific SIM slots (`sim_slot`).
 
-3. **Activity Logs & Health Monitoring**:
+4. **Activity Logs & Health Monitoring**:
    - Real-time logging of webhook deliveries, SMS sends, and call events with status tracking (`SUCCESS`, `PENDING`, `QUEUED`, `FAILED`).
-   - Health check endpoint and dashboard statistics.
+   - Health check endpoint (`/health` and `/healthcheck`) and dashboard statistics.
 
 ---
 
-## App Configuration
+## App Configuration & How to Use
 
-Launch the app and navigate to the **Config** screen to configure:
+Launch the app and navigate to the **Config** tab:
 
-* **Webhook URL**: The destination endpoint URL (must start with `http://` or `https://`) where incoming SMS and call payloads are posted.
-* **Webhook Secret / Auth Header**: Optional secret token header (default: `X-Webhook-Secret`) included in webhook requests.
-* **Local REST API Server**: Enable/disable the local HTTP server, configure the server port (e.g., `8080`), and generate or view your secure Bearer **API Key**.
+### 1. Webhook Forwarding Configuration
+* **Webhook URL**: Destination endpoint (e.g. `https://example.com/webhooks/gateway`) where incoming SMS and call payloads are posted.
+* **Auth Header Name**: Optional secret header name (default: `X-Webhook-Secret`).
+* **Webhook Secret / Token**: Secret token sent in the configured header.
+* **Test Webhook**: Click to send a test ping payload (`gateway.ping`) and verify your server response.
+
+### 2. Local REST API Server Configuration
+* **Server Port**: Port number (e.g. `8080`) for the local CIO HTTP server.
+* **Bearer API Key**: View, copy, or regenerate the secure Bearer token required for local API calls.
+
+### 3. Background Task Polling Configuration
+* **Enable Polling Worker**: Toggle to enable or disable background task polling.
+* **Absolute Pull URL**: Full absolute URL endpoint (e.g. `https://example.com/api/v1/messages`) to poll for pending SMS/Call tasks.
+* **Auth Header Name**: Optional custom header name for polling requests (default: `X-Polling-Secret`).
+* **Polling Auth Key / Secret (optional)**: Optional secret key/token sent in the configured header for all polling requests.
+* **Interval (seconds)**: Delay between polling cycles (minimum 3 seconds).
+* **Save / Validation Rule**: Clicking **Save** or enabling polling triggers an automatic validation HTTP `GET` request. The app will **only save settings** if the endpoint responds with **HTTP 200 OK**. If the server returns any non-200 code or network error, changes are discarded and an error message is displayed.
+
+---
+
+## Background Task Polling API Specification
+
+### 1. Fetching Pending Messages (`GET`)
+The app periodically issues an HTTP `GET` request to the configured **Absolute Pull URL**:
+
+```http
+GET https://example.com/api/v1/messages
+X-Polling-Secret: <YOUR_OPTIONAL_POLLING_SECRET>
+```
+
+#### Expected Server Response (`List<PendingMessageDto>`)
+```json
+[
+  {
+    "id": "task-uuid-101",
+    "type": "SMS",
+    "recipient": "+1234567890",
+    "message_body": "Your verification code is 482910",
+    "sim_slot": 0
+  }
+]
+```
+
+### 2. Status Callback (`PATCH`)
+After an SMS task is processed in the background, the app reports status updates back to the Absolute Pull URL via `PATCH`:
+
+```http
+PATCH https://example.com/api/v1/messages
+Content-Type: application/json
+X-Polling-Secret: <YOUR_OPTIONAL_POLLING_SECRET>
+```
+
+#### Request Payload (`MessageStatusUpdateDto`)
+```json
+{
+  "id": "task-uuid-101",
+  "status": "SUCCESS",
+  "details": null,
+  "processed_at": "2026-12-27T12:34:56.789Z"
+}
+```
+* `id`: Task ID string (e.g., `"task-uuid-101"`)
+* `status`: `"SUCCESS"` or `"FAILED"`
+* `details`: Error description if sending failed (`null` on success)
+* `processed_at`: ISO 8601 UTC timestamp
 
 ---
 
@@ -64,9 +133,9 @@ Launch the app and navigate to the **Config** screen to configure:
 
 ---
 
-## Outgoing SMS API
+## Outgoing SMS API (Local Ktor Server)
 
-To send an SMS from an external client or script via the app's local API server:
+To send an SMS from a local client or script via the embedded API server:
 
 ### Endpoint
 ```http
@@ -85,9 +154,6 @@ POST /api/send-sms
   "sim_slot": 0
 }
 ```
-* `to` *(String, Required)*: Recipient phone number.
-* `message` *(String, Required)*: SMS body text.
-* `sim_slot` *(Integer, Optional)*: SIM card slot index (`0` for SIM 1, `1` for SIM 2). Omit to use default SIM.
 
 ### Response (`SendSmsResponse`)
 ```json
@@ -104,8 +170,6 @@ POST /api/send-sms
 ---
 
 ## Health Check Endpoints
-
-To check if the local REST API server is up and running:
 
 ### Endpoints
 * `GET /health`
@@ -129,7 +193,7 @@ To check if the local REST API server is up and running:
 
 ## Required Android Permissions
 
-The app requests the following runtime permissions to function correctly:
-* `SEND_SMS`: Required to send outgoing SMS messages via API.
+The app requests the following runtime permissions:
+* `SEND_SMS`: Required to send outgoing SMS messages via API and queue.
 * `RECEIVE_SMS` / `READ_SMS`: Required to detect and forward incoming SMS.
-* `READ_PHONE_STATE` / `READ_CALL_LOG`: Required to monitor incoming calls and phone state changes.
+* `READ_PHONE_STATE` / `READ_CALL_LOG`: Required to monitor incoming call events.

@@ -72,6 +72,7 @@ fun ConfigScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSecret by remember { mutableStateOf(false) }
+    var showPollingSecret by remember { mutableStateOf(false) }
     var showApiKey by remember { mutableStateOf(true) }
 
     LaunchedEffect(uiState.saveMessage) {
@@ -294,6 +295,112 @@ fun ConfigScreen(
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Regenerate API Key")
+                    }
+                }
+            }
+        }
+
+        // Background Task Polling section
+        item { SectionHeader(title = "Background Task Polling") }
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Enable Polling Worker",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (uiState.isValidatingPolling) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Switch(
+                                checked = uiState.settings.pollingEnabled,
+                                onCheckedChange = viewModel::setPollingEnabled
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = uiState.pollingBaseUrlInput,
+                        onValueChange = viewModel::onPollingBaseUrlChange,
+                        label = { Text("Absolute Pull URL") },
+                        placeholder = { Text("https://example.com/api/v1/messages/pending") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = uiState.pollingHeaderInput,
+                        onValueChange = viewModel::onPollingHeaderChange,
+                        label = { Text("Auth Header Name") },
+                        placeholder = { Text("X-Polling-Secret") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = uiState.pollingSecretInput,
+                        onValueChange = viewModel::onPollingSecretChange,
+                        label = { Text("Polling Auth Key / Secret (optional)") },
+                        singleLine = true,
+                        visualTransformation = if (showPollingSecret) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showPollingSecret = !showPollingSecret }) {
+                                Icon(
+                                    imageVector = if (showPollingSecret) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = "Toggle secret visibility"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.pollingIntervalInput,
+                            onValueChange = viewModel::onPollingIntervalChange,
+                            label = { Text("Interval (seconds)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = viewModel::savePollingSettings,
+                            enabled = !uiState.isValidatingPolling,
+                            modifier = Modifier.height(52.dp)
+                        ) {
+                            if (uiState.isValidatingPolling) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Save")
+                            }
+                        }
                     }
                 }
             }

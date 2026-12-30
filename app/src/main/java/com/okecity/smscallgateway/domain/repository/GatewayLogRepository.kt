@@ -1,15 +1,18 @@
 package com.okecity.smscallgateway.domain.repository
 
+import com.okecity.smscallgateway.data.model.PendingMessageDto
 import com.okecity.smscallgateway.domain.model.ActivityEventType
 import com.okecity.smscallgateway.domain.model.ActivityLog
 import com.okecity.smscallgateway.domain.model.DashboardStats
 import com.okecity.smscallgateway.domain.model.DeliveryStatus
+import com.okecity.smscallgateway.domain.model.QueuedSms
 import com.okecity.smscallgateway.domain.model.QueuedWebhook
 import kotlinx.coroutines.flow.Flow
 
 interface GatewayLogRepository {
     fun observeRecentLogs(limit: Int = 200): Flow<List<ActivityLog>>
     fun observeQueuedWebhooks(): Flow<List<QueuedWebhook>>
+    fun observeQueuedSms(): Flow<List<QueuedSms>>
     fun observeDashboardStats(): Flow<DashboardStats>
 
     suspend fun insertLog(
@@ -50,6 +53,24 @@ interface GatewayLogRepository {
         errorMessage: String?,
         nextRetryAtMs: Long
     )
+
+    suspend fun enqueueSms(
+        remoteId: String?,
+        recipient: String,
+        messageBody: String,
+        simSlot: Int? = null
+    ): Long
+
+    suspend fun enqueueSmsBatch(messages: List<PendingMessageDto>): Int
+    suspend fun getPendingSms(limit: Int = 50): List<QueuedSms>
+    suspend fun updateSmsQueueStatus(
+        id: Long,
+        status: String,
+        retryCount: Int = 0,
+        errorMessage: String? = null
+    )
+    suspend fun deleteQueuedSms(id: Long)
+    suspend fun deleteCompletedSmsQueue()
 
     suspend fun clearLogs()
 }

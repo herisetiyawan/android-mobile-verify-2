@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.okecity.smscallgateway.data.local.db.ActivityLogDao
 import com.okecity.smscallgateway.data.local.db.GatewayDatabase
+import com.okecity.smscallgateway.data.local.db.SmsQueueDao
 import com.okecity.smscallgateway.data.local.db.WebhookQueueDao
 import dagger.Module
 import dagger.Provides
@@ -32,4 +33,7 @@ object DatabaseModule {
 
     @Provides
     fun provideWebhookQueueDao(db: GatewayDatabase): WebhookQueueDao = db.webhookQueueDao()
+
+    @Provides
+    fun provideSmsQueueDao(db: GatewayDatabase): SmsQueueDao = db.smsQueueDao()
 }

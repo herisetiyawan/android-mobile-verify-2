@@ -17,5 +17,10 @@ data class GatewaySettings(
     val outgoingApiEnabled: Boolean = true,
     val autoStartOnBoot: Boolean = true,
     val gatewayDesiredRunning: Boolean = false,
+    val pollingBaseUrl: String = "",
+    val pollingHeaderName: String = "X-Polling-Secret",
+    val pollingSecret: String = "",
+    val pollingIntervalSeconds: Long = 10L,
+    val pollingEnabled: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM
 )

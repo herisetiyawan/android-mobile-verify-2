@@ -18,6 +18,11 @@ interface GatewayPreferencesRepository {
     suspend fun setOutgoingApiEnabled(enabled: Boolean)
     suspend fun setAutoStartOnBoot(enabled: Boolean)
     suspend fun setGatewayDesiredRunning(running: Boolean)
+    suspend fun updatePollingBaseUrl(url: String)
+    suspend fun updatePollingHeaderName(headerName: String)
+    suspend fun updatePollingSecret(secret: String)
+    suspend fun updatePollingIntervalSeconds(seconds: Long)
+    suspend fun setPollingEnabled(enabled: Boolean)
     suspend fun updateThemeMode(themeMode: ThemeMode)
     suspend fun ensureApiKeyInitialized(): String
 }

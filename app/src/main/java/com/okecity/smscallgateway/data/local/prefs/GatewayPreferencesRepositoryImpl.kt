@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.okecity.smscallgateway.domain.model.GatewaySettings
 import com.okecity.smscallgateway.domain.model.ThemeMode
@@ -35,6 +36,11 @@ class GatewayPreferencesRepositoryImpl @Inject constructor(
         val OUTGOING_API_ENABLED = booleanPreferencesKey("outgoing_api_enabled")
         val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
         val GATEWAY_DESIRED_RUNNING = booleanPreferencesKey("gateway_desired_running")
+        val POLLING_BASE_URL = stringPreferencesKey("polling_base_url")
+        val POLLING_HEADER_NAME = stringPreferencesKey("polling_header_name")
+        val POLLING_SECRET = stringPreferencesKey("polling_secret")
+        val POLLING_INTERVAL_SECONDS = longPreferencesKey("polling_interval_seconds")
+        val POLLING_ENABLED = booleanPreferencesKey("polling_enabled")
         val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
@@ -92,6 +98,27 @@ class GatewayPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[Keys.GATEWAY_DESIRED_RUNNING] = running }
     }
 
+    override suspend fun updatePollingBaseUrl(url: String) {
+        dataStore.edit { it[Keys.POLLING_BASE_URL] = url.trim() }
+    }
+
+    override suspend fun updatePollingHeaderName(headerName: String) {
+        val sanitized = headerName.trim().ifBlank { "X-Polling-Secret" }
+        dataStore.edit { it[Keys.POLLING_HEADER_NAME] = sanitized }
+    }
+
+    override suspend fun updatePollingSecret(secret: String) {
+        dataStore.edit { it[Keys.POLLING_SECRET] = secret.trim() }
+    }
+
+    override suspend fun updatePollingIntervalSeconds(seconds: Long) {
+        dataStore.edit { it[Keys.POLLING_INTERVAL_SECONDS] = seconds.coerceAtLeast(3L) }
+    }
+
+    override suspend fun setPollingEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.POLLING_ENABLED] = enabled }
+    }
+
     override suspend fun updateThemeMode(themeMode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
     }
@@ -126,6 +153,11 @@ class GatewayPreferencesRepositoryImpl @Inject constructor(
             outgoingApiEnabled = this[Keys.OUTGOING_API_ENABLED] ?: true,
             autoStartOnBoot = this[Keys.AUTO_START_ON_BOOT] ?: true,
             gatewayDesiredRunning = this[Keys.GATEWAY_DESIRED_RUNNING] ?: false,
+            pollingBaseUrl = this[Keys.POLLING_BASE_URL].orEmpty(),
+            pollingHeaderName = this[Keys.POLLING_HEADER_NAME] ?: "X-Polling-Secret",
+            pollingSecret = this[Keys.POLLING_SECRET].orEmpty(),
+            pollingIntervalSeconds = this[Keys.POLLING_INTERVAL_SECONDS] ?: 10L,
+            pollingEnabled = this[Keys.POLLING_ENABLED] ?: false,
             themeMode = themeMode
         )
     }

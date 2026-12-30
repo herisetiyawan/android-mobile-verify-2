@@ -59,6 +59,7 @@ class GatewayForegroundService : Service() {
             ACTION_STOP -> {
                 serviceScope.launch {
                     preferencesRepository.setGatewayDesiredRunning(false)
+                    startPollingServiceIfNeeded(false)
                     logRepository.insertLog(
                         eventType = ActivityEventType.SYSTEM,
                         status = DeliveryStatus.SUCCESS,
@@ -113,6 +114,10 @@ class GatewayForegroundService : Service() {
             localApiServer.start(snapshot.serverPort)
             updateNotification(port = snapshot.serverPort)
 
+            if (snapshot.pollingEnabled && snapshot.pollingBaseUrl.isNotBlank()) {
+                startPollingServiceIfNeeded(true)
+            }
+
             logRepository.insertLog(
                 eventType = ActivityEventType.SYSTEM,
                 status = DeliveryStatus.SUCCESS,
@@ -121,19 +126,43 @@ class GatewayForegroundService : Service() {
             )
         }
 
-        observeServerPortChanges()
+        observeSettingsChanges()
     }
 
-    private fun observeServerPortChanges() {
+    private fun startPollingServiceIfNeeded(enabled: Boolean) {
+        val intent = Intent(this, PollingForegroundService::class.java).apply {
+            action = if (enabled) PollingForegroundService.ACTION_START else PollingForegroundService.ACTION_STOP
+        }
+        try {
+            if (enabled) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent)
+                } else {
+                    startService(intent)
+                }
+            } else {
+                startService(intent)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to start/stop polling service", e)
+        }
+    }
+
+    private fun observeSettingsChanges() {
         settingsObserverJob?.cancel()
         settingsObserverJob = serviceScope.launch {
             preferencesRepository.settings
-                .map { it.serverPort to it.outgoingApiEnabled }
                 .distinctUntilChanged()
-                .collect { (port, _) ->
+                .collect { settings ->
                     if (isStarted) {
-                        localApiServer.start(port)
-                        updateNotification(port = port)
+                        localApiServer.start(settings.serverPort)
+                        updateNotification(port = settings.serverPort)
+
+                        if (settings.pollingEnabled && settings.pollingBaseUrl.isNotBlank()) {
+                            startPollingServiceIfNeeded(true)
+                        } else {
+                            startPollingServiceIfNeeded(false)
+                        }
                     }
                 }
         }
