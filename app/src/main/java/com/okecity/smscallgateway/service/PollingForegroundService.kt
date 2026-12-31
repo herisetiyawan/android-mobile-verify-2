@@ -23,11 +23,11 @@ import com.okecity.smscallgateway.domain.util.IsoTimestamp
 import com.okecity.smscallgateway.server.SmsSender
 import dagger.hilt.android.AndroidEntryPoint
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
@@ -39,6 +39,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -47,6 +48,7 @@ class PollingForegroundService : Service() {
     @Inject lateinit var preferencesRepository: GatewayPreferencesRepository
     @Inject lateinit var logRepository: GatewayLogRepository
     @Inject lateinit var httpClient: HttpClient
+    @Inject lateinit var json: Json
     @Inject lateinit var smsSender: SmsSender
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -115,14 +117,41 @@ class PollingForegroundService : Service() {
         val targetUrl = pullUrl.trim()
         try {
             Log.i(TAG, "Polling GET $targetUrl")
-            val messages: List<PendingMessageDto> = httpClient.get(targetUrl) {
+            val response = httpClient.get(targetUrl) {
                 if (secret.isNotBlank()) {
                     header(headerName.ifBlank { "X-Polling-Secret" }, secret)
                 }
-            }.body()
+            }
+
+            val statusCode = response.status.value
+            if (statusCode !in 200..299) {
+                Log.w(TAG, "Polling endpoint returned HTTP $statusCode from $targetUrl")
+                logRepository.insertLog(
+                    eventType = ActivityEventType.SYSTEM,
+                    status = DeliveryStatus.FAILED,
+                    title = "Polling HTTP $statusCode",
+                    payloadPreview = "URL: $targetUrl\nHTTP $statusCode ${response.status.description}"
+                )
+                return
+            }
+
+            val bodyText = response.bodyAsText().trim()
+            val messages: List<PendingMessageDto> = when {
+                bodyText.isBlank() || bodyText == "[]" || bodyText == "null" -> emptyList()
+                else -> try {
+                    json.decodeFromString<List<PendingMessageDto>>(bodyText)
+                } catch (_: Exception) {
+                    try {
+                        listOf(json.decodeFromString<PendingMessageDto>(bodyText))
+                    } catch (_: Exception) {
+                        Log.d(TAG, "Unparseable 200 OK body from $targetUrl: $bodyText")
+                        emptyList()
+                    }
+                }
+            }
 
             if (messages.isEmpty()) {
-                Log.d(TAG, "Poll response: 0 pending tasks from $targetUrl")
+                Log.d(TAG, "Poll response: 0 pending tasks from $targetUrl (HTTP 200 OK)")
                 return
             }
 
@@ -239,14 +268,14 @@ class PollingForegroundService : Service() {
         )
 
         try {
-            httpClient.patch(targetUrl) {
+            val response = httpClient.patch(targetUrl) {
                 contentType(ContentType.Application.Json)
                 if (secret.isNotBlank()) {
                     header(headerName.ifBlank { "X-Polling-Secret" }, secret)
                 }
                 setBody(payload)
             }
-            Log.i(TAG, "Reported status for task $remoteId (${payload.status}) to $targetUrl")
+            Log.i(TAG, "Reported status for task $remoteId (${payload.status}, HTTP ${response.status.value}) to $targetUrl")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to report status for remote task $remoteId to $targetUrl", e)
         }

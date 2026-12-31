@@ -75,6 +75,7 @@ X-Polling-Secret: <YOUR_OPTIONAL_POLLING_SECRET>
   }
 ]
 ```
+*Note: If the server returns HTTP 200 OK with an empty array `[]`, empty string, or `null`, the app handles it smoothly as 0 pending tasks without raising any errors.*
 
 ### 2. Status Callback (`PATCH`)
 After an SMS task is processed in the background, the app reports status updates back to the Absolute Pull URL via `PATCH`:
